@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INRYO | Luxury Ad Store V.8</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;800&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #1a1a1a; --accent: #2874f0; --white: #ffffff; --gray: #f4f4f4; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--gray); color: var(--primary); padding-bottom: 100px; }
+        header { background: var(--white); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 2000; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .logo { font-family: 'Syncopate', sans-serif; font-size: 18px; letter-spacing: 2px; font-weight: 700; }
+        .logo span { color: var(--accent); }
+
+        .ad-container { width: 100%; height: 200px; overflow: hidden; background: #eee; position: relative; margin-bottom: 20px; }
+        .ad-slider { display: flex; height: 100%; transition: transform 0.5s ease; }
+        .ad-slide { min-width: 100%; height: 100%; position: relative; }
+        .ad-slide img { width: 100%; height: 100%; object-fit: cover; }
+
+        .page { display: none; padding: 15px; animation: fadeIn 0.4s ease; }
+        .active-page { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .card { background: var(--white); border-radius: 15px; padding: 12px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .card img { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+        .title { font-size: 14px; font-weight: 600; height: 35px; overflow: hidden; margin-bottom: 5px; }
+        .price { font-size: 16px; font-weight: 800; color: var(--accent); margin-bottom: 10px; }
+        
+        .buy-now { background: var(--primary); color: white; border: none; width: 100%; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--white); display: flex; justify-content: space-around; padding: 15px; border-top: 1px solid #ddd; z-index: 3000; }
+        .nav-link { text-align: center; color: #888; font-size: 11px; cursor: pointer; }
+        .nav-link.active { color: var(--accent); font-weight: 800; }
+        .nav-link i { font-size: 20px; display: block; margin-bottom: 3px; font-style: normal; }
+
+        .admin-box { background: white; padding: 20px; border-radius: 15px; }
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 10px; }
+        
+        /* Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 4000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; width: 100%; max-width: 400px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">INRYO<span>.LUXE</span></div>
+    <div style="font-size: 12px; font-weight: 800; background: #eee; padding: 4px 10px; border-radius: 20px;">V.8</div>
+</header>
+
+<div id="home-page" class="page active-page">
+    <div class="ad-container" id="ad-container">
+        <div class="ad-slider" id="ad-slider"></div>
+    </div>
+    <h3 style="margin-bottom:15px;">Latest Arrivals</h3>
+    <div class="grid" id="main-grid"></div>
+</div>
+
+<div id="search-page" class="page">
+    <input type="text" id="search-box" placeholder="Search premium items..." onkeyup="search()">
+    <div class="grid" id="search-grid" style="margin-top: 15px;"></div>
+</div>
+
+<div id="order-page" class="page">
+    <h3>My Orders</h3>
+    <div id="order-list" style="margin-top: 15px;"></div>
+</div>
+
+<div id="admin-page" class="page">
+    <div class="admin-box">
+        <h3>Inventory Manager</h3>
+        <input type="text" id="p-name" placeholder="Product Title">
+        <input type="number" id="p-price" placeholder="Price (e.g. 1200)">
+        
+        <label style="font-size: 12px; color: #666; margin-top: 10px; display: block;">Select Product Image:</label>
+        <input type="file" id="p-file" accept="image/*" style="border: none; padding: 5px 0;">
+        
+        <button class="buy-now" onclick="upload()" style="margin-top: 10px; background: var(--accent);">Add Product</button>
+        <button onclick="clearData()" style="background: #ff3f6c; color: white; border: none; width: 100%; padding: 12px; margin-top: 15px; border-radius: 8px; font-weight: 700;">RESET STORE</button>
+    </div>
+</div>
+
+<div class="nav-bar">
+    <div class="nav-link active" id="n-home" onclick="nav('home-page', 'n-home')"><i>🏠</i>Home</div>
+    <div class="nav-link" id="n-search" onclick="nav('search-page', 'n-search')"><i>🔍</i>Search</div>
+    <div class="nav-link" id="n-order" onclick="nav('order-page', 'n-order')"><i>📦</i>Orders</div>
+    <div class="nav-link" id="n-admin" onclick="auth()"><i>⚙️</i>Admin</div>
+</div>
+
+<div class="modal" id="buyModal">
+    <div class="modal-content">
+        <h3 id="item-title"></h3>
+        <p id="item-price" style="font-weight: 800; color: var(--accent); font-size: 22px; margin: 10px 0;"></p>
+        <input type="text" id="cust-name" placeholder="Full Name">
+        <textarea id="cust-addr" placeholder="Full Address" rows="3"></textarea>
+        <button class="buy-now" style="background: #25D366;" onclick="placeOrder()">Order via WhatsApp</button>
+        <button onclick="closeModal()" style="margin-top: 10px; background: none; border: none; color: #999; width: 100%;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('inryo_v8_db')) || [];
+    let orders = JSON.parse(localStorage.getItem('inryo_v8_orders')) || [];
+    let currentItem = null;
+
+    function nav(page, id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        document.getElementById(page).classList.add('active-page');
+        document.getElementById(id).classList.add('active');
+        if(page === 'home-page') { renderAds(); render('main-grid'); }
+        if(page === 'order-page') renderOrders();
+    }
+
+    function auth() {
+        if(prompt("Admin Key:") === "RISO@123") nav('admin-page', 'n-admin');
+        else alert("Wrong Key!");
+    }
+
+    // ফাইল রিড করে ডাটাবেজে সেভ করার ফাংশন
+    function upload() {
+        const name = document.getElementById('p-name').value;
+        const price = document.getElementById('p-price').value;
+        const fileInput = document.getElementById('p-file');
+
+        if(name && price && fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgData = e.target.result; // Base64 Image
+                db.push({ id: Date.now(), name, price: "₹" + price, img: imgData });
+                localStorage.setItem('inryo_v8_db', JSON.stringify(db));
+                alert("Product Added Successfully!");
+                
+                // Clear Fields
+                document.getElementById('p-name').value = '';
+                document.getElementById('p-price').value = '';
+                document.getElementById('p-file').value = '';
+                
+                nav('home-page', 'n-home');
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        } else {
+            alert("Please fill all fields and select an image!");
+        }
+    }
+
+    function renderAds() {
+        const slider = document.getElementById('ad-slider');
+        const ads = db.slice(-3).reverse(); 
+        if(ads.length === 0) return;
+        slider.innerHTML = ads.map(item => `
+            <div class="ad-slide"><img src="${item.img}"></div>
+        `).join('');
+    }
+
+    function render(gridId, data = db) {
+        const grid = document.getElementById(gridId);
+        let displayData = [...data].reverse();
+        grid.innerHTML = displayData.map((item) => `
+            <div class="card">
+                <img src="${item.img}">
+                <div class="title">${item.name}</div>
+                <div class="price">${item.price}</div>
+                <button class="buy-now" onclick="openBuyById(${item.id})">Shop Now</button>
+            </div>
+        `).join('');
+    }
+
+    function openBuyById(id) {
+        currentItem = db.find(p => p.id === id);
+        document.getElementById('item-title').innerText = currentItem.name;
+        document.getElementById('item-price').innerText = currentItem.price;
+        document.getElementById('buyModal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('buyModal').style.display = 'none'; }
+
+    function placeOrder() {
+        const name = document.getElementById('cust-name').value;
+        const addr = document.getElementById('cust-addr').value;
+        if(!name || !addr) return alert("Fill details!");
+
+        orders.push({ name: currentItem.name, price: currentItem.price, date: new Date().toLocaleDateString() });
+        localStorage.setItem('inryo_v8_orders', JSON.stringify(orders));
+
+        const msg = encodeURIComponent(`*NEW ORDER*\nItem: ${currentItem.name}\nPrice: ${currentItem.price}\nName: ${name}\nAddress: ${addr}`);
+        window.open(`https://wa.me/919735709097?text=${msg}`, '_blank');
+        closeModal();
+    }
+
+    function renderOrders() {
+        const list = document.getElementById('order-list');
+        list.innerHTML = orders.length ? orders.map(o => `
+            <div style="background:white; padding:15px; border-radius:12px; margin-bottom:10px; border-left:5px solid var(--accent);">
+                <div style="font-weight:800;">${o.name}</div>
+                <div style="font-size:12px; color:gray;">${o.date} • ${o.price}</div>
+            </div>
+        `).reverse().join('') : "<p>No orders.</p>";
+    }
+
+    function search() {
+        const query = document.getElementById('search-box').value.toLowerCase();
+        render('search-grid', db.filter(p => p.name.toLowerCase().includes(query)));
+    }
+
+    function clearData() {
+        if(confirm("Delete all data?")) { localStorage.clear(); location.reload(); }
+    }
+
+    renderAds();
+    render('main-grid');
+</script>
+
+</body>
+</html>
